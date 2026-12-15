@@ -29,3 +29,6 @@ data/**/*.parquet
 
 # OS
 .DS_Store
+
+# Superpowers SDD scratch workspace
+.superpowers/
