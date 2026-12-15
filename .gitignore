@@ -20,7 +20,7 @@ data/**/*.parquet
 
 # dlt local state & secrets
 .dlt/secrets.toml
-.dlt/pipelines/
+**/.dlt/pipelines/
 
 # dbt artifacts
 **/target/

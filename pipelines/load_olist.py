@@ -141,6 +141,7 @@ def load_olist_raw(
     db_path: Path,
     tables: list[str] | None = None,
     pipeline_name: str = "olist_raw",
+    pipelines_dir: Path | None = None,
 ) -> dict[str, int]:
     """Load selected Olist CSV files into DuckDB schema `raw` via dlt."""
     selected_tables = list(TABLE_SPECS.keys()) if tables is None else list(tables)
@@ -157,8 +158,15 @@ def load_olist_raw(
         resources.append(_make_resource(table_name, csv_path, spec))
 
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    resolved_pipelines_dir = (
+        pipelines_dir
+        if pipelines_dir is not None
+        else db_path.parent / ".dlt" / "pipelines"
+    )
+    resolved_pipelines_dir.mkdir(parents=True, exist_ok=True)
     pipeline = dlt.pipeline(
         pipeline_name=pipeline_name,
+        pipelines_dir=str(resolved_pipelines_dir),
         destination=dlt.destinations.duckdb(credentials=str(db_path)),
         dataset_name="raw",
     )

@@ -1,15 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-import uuid
 
 import duckdb
+import pytest
 
 from pipelines.load_olist import TABLE_SPECS, load_olist_raw
-
-
-def _unique_pipeline_name(prefix: str) -> str:
-    return f"{prefix}_{uuid.uuid4().hex[:8]}"
 
 
 def _write_all_synthetic_csvs(source_dir: Path) -> dict[str, int]:
@@ -106,7 +102,6 @@ def test_load_strips_utf8_bom_on_category_translation(tmp_path: Path) -> None:
         source_dir=tmp_path,
         db_path=db_path,
         tables=["category_translation"],
-        pipeline_name=_unique_pipeline_name("test_bom"),
     )
 
     assert counts == {"category_translation": 2}
@@ -148,7 +143,6 @@ def test_load_preserves_zip_code_leading_zeros(tmp_path: Path) -> None:
         source_dir=tmp_path,
         db_path=db_path,
         tables=["customers", "sellers", "geolocation"],
-        pipeline_name=_unique_pipeline_name("test_zip"),
     )
 
     assert counts == {"customers": 1, "sellers": 1, "geolocation": 1}
@@ -186,7 +180,6 @@ def test_load_handles_multiline_quoted_reviews(tmp_path: Path) -> None:
         source_dir=tmp_path,
         db_path=db_path,
         tables=["order_reviews"],
-        pipeline_name=_unique_pipeline_name("test_reviews"),
     )
 
     assert counts == {"order_reviews": 2}
@@ -202,17 +195,14 @@ def test_load_handles_multiline_quoted_reviews(tmp_path: Path) -> None:
 def test_load_merge_and_geolocation_replace_are_idempotent(tmp_path: Path) -> None:
     expected = _write_all_synthetic_csvs(tmp_path)
     db_path = tmp_path / "olist.duckdb"
-    pipeline_name = _unique_pipeline_name("test_idempotent")
 
     first_counts = load_olist_raw(
         source_dir=tmp_path,
         db_path=db_path,
-        pipeline_name=pipeline_name,
     )
     second_counts = load_olist_raw(
         source_dir=tmp_path,
         db_path=db_path,
-        pipeline_name=pipeline_name,
     )
 
     assert first_counts == expected
@@ -223,3 +213,48 @@ def test_load_merge_and_geolocation_replace_are_idempotent(tmp_path: Path) -> No
         for table_name, expected_count in expected.items():
             actual = con.execute(f"SELECT COUNT(*) FROM raw.{table_name}").fetchone()[0]
             assert actual == expected_count
+
+
+def test_load_isolates_pipeline_state_per_db_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_default_dlt_dir = tmp_path / "default_dlt_data"
+    monkeypatch.setenv("DLT_DATA_DIR", str(fake_default_dlt_dir))
+
+    source_dir = tmp_path / "csvs"
+    source_dir.mkdir()
+    (source_dir / "product_category_name_translation.csv").write_text(
+        "product_category_name,product_category_name_english\n"
+        "beleza_saude,health_beauty\n",
+        encoding="utf-8",
+    )
+
+    db_a = tmp_path / "run_a" / "olist.duckdb"
+    db_b = tmp_path / "run_b" / "olist.duckdb"
+
+    assert load_olist_raw(
+        source_dir=source_dir,
+        db_path=db_a,
+        tables=["category_translation"],
+    ) == {"category_translation": 1}
+    assert load_olist_raw(
+        source_dir=source_dir,
+        db_path=db_b,
+        tables=["category_translation"],
+    ) == {"category_translation": 1}
+
+    assert (db_a.parent / ".dlt" / "pipelines" / "olist_raw").is_dir()
+    assert (db_b.parent / ".dlt" / "pipelines" / "olist_raw").is_dir()
+    assert not fake_default_dlt_dir.exists()
+
+    custom_pipelines_dir = tmp_path / "custom_pipelines"
+    db_c = tmp_path / "run_c" / "olist.duckdb"
+    assert load_olist_raw(
+        source_dir=source_dir,
+        db_path=db_c,
+        tables=["category_translation"],
+        pipelines_dir=custom_pipelines_dir,
+    ) == {"category_translation": 1}
+    assert (custom_pipelines_dir / "olist_raw").is_dir()
+    assert not (db_c.parent / ".dlt").exists()
+    assert not fake_default_dlt_dir.exists()
