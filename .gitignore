@@ -1,0 +1,31 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+
+# Local data & DuckDB databases
+data/**/*.csv
+data/**/*.zip
+data/**/*.parquet
+*.duckdb
+*.duckdb.wal
+
+# dlt local state & secrets
+.dlt/secrets.toml
+.dlt/pipelines/
+
+# dbt artifacts
+**/target/
+**/dbt_packages/
+**/logs/
+
+# OS
+.DS_Store

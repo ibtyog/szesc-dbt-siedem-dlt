@@ -1,0 +1,10 @@
+[project]
+name = "szesc-dbt-siedem-dlt"
+version = "0.1.0"
+description = "ELT pipeline (dlt + dbt + DuckDB) dla zbioru Olist — Laboratorium 7 (Systemy Business Intelligence)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-duckdb>=1.12.0",
+    "dlt[duckdb]>=1.33.0",
+]
