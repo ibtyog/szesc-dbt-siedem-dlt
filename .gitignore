@@ -15,17 +15,22 @@ wheels/
 data/**/*.csv
 data/**/*.zip
 data/**/*.parquet
+data/snapshots/
 *.duckdb
 *.duckdb.wal
 
 # dlt local state & secrets
 .dlt/secrets.toml
-.dlt/pipelines/
+**/.dlt/pipelines/
 
 # dbt artifacts
 **/target/
 **/dbt_packages/
 **/logs/
+**/.user.yml
 
 # OS
 .DS_Store
+
+# Superpowers SDD scratch workspace
+.superpowers/

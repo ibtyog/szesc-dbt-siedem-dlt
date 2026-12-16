@@ -1,0 +1,500 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Surowe tabele Olist załadowane 1:1 przez dlt do DuckDB bez modyfikacji."
+    tables:
+      - name: _dlt_loads
+        description: "Metadane załadowań dlt (load_id, status, inserted_at)."
+
+      - name: orders
+        description: "Zamówienia Olist (1 wiersz na order_id)."
+        data_tests:
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              arguments:
+                column_A: order_delivered_customer_date
+                column_B: order_purchase_timestamp
+                or_equal: true
+                row_condition: "order_delivered_customer_date is not null and order_purchase_timestamp is not null"
+              config:
+                severity: warn
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              arguments:
+                column_A: order_delivered_customer_date
+                column_B: order_delivered_carrier_date
+                or_equal: true
+                row_condition: "order_delivered_customer_date is not null and order_delivered_carrier_date is not null"
+              config:
+                severity: warn
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              arguments:
+                column_A: order_delivered_carrier_date
+                column_B: order_approved_at
+                or_equal: true
+                row_condition: "order_delivered_carrier_date is not null and order_approved_at is not null"
+              config:
+                severity: warn
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              arguments:
+                column_A: order_approved_at
+                column_B: order_purchase_timestamp
+                or_equal: true
+                row_condition: "order_approved_at is not null and order_purchase_timestamp is not null"
+              config:
+                severity: warn
+        columns:
+          - name: order_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: customer_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'customers')
+                    field: customer_id
+                  config:
+                    severity: warn
+          - name: order_status
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: order_purchase_timestamp
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: order_delivered_customer_date
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+
+      - name: order_items
+        description: "Pozycje zamówień Olist (ziarno: order_id + order_item_id)."
+        data_tests:
+          - dbt_expectations.expect_compound_columns_to_be_unique:
+              arguments:
+                column_list: ["order_id", "order_item_id"]
+              config:
+                severity: warn
+        columns:
+          - name: order_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'orders')
+                    field: order_id
+                  config:
+                    severity: warn
+          - name: order_item_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: product_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'products')
+                    field: product_id
+                  config:
+                    severity: warn
+          - name: seller_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'sellers')
+                    field: seller_id
+                  config:
+                    severity: warn
+          - name: price
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+          - name: freight_value
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: false
+                  config:
+                    severity: warn
+
+      - name: products
+        description: "Katalog produktów Olist (z oryginalnymi literówkami *_lenght w RAW)."
+        columns:
+          - name: product_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: product_category_name
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'category_translation')
+                    field: product_category_name
+                  config:
+                    severity: warn
+          - name: product_weight_g
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+          - name: product_length_cm
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+          - name: product_height_cm
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+          - name: product_width_cm
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+
+      - name: customers
+        description: "Klienci Olist (customer_id per zamówienie, customer_unique_id per osoba)."
+        columns:
+          - name: customer_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: customer_unique_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: customer_zip_code_prefix
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[0-9]{5}$"
+                  config:
+                    severity: warn
+          - name: customer_state
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[A-Z]{2}$"
+                  config:
+                    severity: warn
+          - name: customer_city
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[a-z0-9 ]+$"
+                  config:
+                    severity: warn
+
+      - name: category_translation
+        description: "Słownik tłumaczeń nazw kategorii produktów PT -> EN."
+        columns:
+          - name: product_category_name
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: product_category_name_english
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+
+      - name: geolocation
+        description: "Współrzędne geograficzne brazylijskich kodów pocztowych (brak naturalnego PK)."
+        data_tests:
+          - dbt_expectations.expect_compound_columns_to_be_unique:
+              arguments:
+                column_list:
+                  - geolocation_zip_code_prefix
+                  - geolocation_lat
+                  - geolocation_lng
+                  - geolocation_city
+                  - geolocation_state
+              config:
+                severity: warn
+        columns:
+          - name: geolocation_zip_code_prefix
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[0-9]{5}$"
+                  config:
+                    severity: warn
+          - name: geolocation_lat
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: -34.0
+                    max_value: 5.5
+                  config:
+                    severity: warn
+          - name: geolocation_lng
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: -74.0
+                    max_value: -34.0
+                  config:
+                    severity: warn
+          - name: geolocation_city
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[a-z0-9 ]+$"
+                  config:
+                    severity: warn
+          - name: geolocation_state
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[A-Z]{2}$"
+                  config:
+                    severity: warn
+
+      - name: order_payments
+        description: "Płatności za zamówienia (ziarno: order_id + payment_sequential)."
+        data_tests:
+          - dbt_expectations.expect_compound_columns_to_be_unique:
+              arguments:
+                column_list: ["order_id", "payment_sequential"]
+              config:
+                severity: warn
+        columns:
+          - name: order_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'orders')
+                    field: order_id
+                  config:
+                    severity: warn
+          - name: payment_sequential
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 1
+                  config:
+                    severity: warn
+          - name: payment_type
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_not_be_in_set:
+                  arguments:
+                    value_set: ["not_defined"]
+                  config:
+                    severity: warn
+          - name: payment_installments
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 1
+                  config:
+                    severity: warn
+          - name: payment_value
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 0
+                    strictly: true
+                  config:
+                    severity: warn
+
+      - name: order_reviews
+        description: "Oceny i recenzje zamówień Olist."
+        data_tests:
+          - dbt_expectations.expect_compound_columns_to_be_unique:
+              arguments:
+                column_list: ["review_id", "order_id"]
+              config:
+                severity: warn
+          - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+              arguments:
+                column_A: review_answer_timestamp
+                column_B: review_creation_date
+                or_equal: true
+                row_condition: "review_answer_timestamp is not null and review_creation_date is not null"
+              config:
+                severity: warn
+        columns:
+          - name: review_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: order_id
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - relationships:
+                  arguments:
+                    to: source('raw', 'orders')
+                    field: order_id
+                  config:
+                    severity: warn
+          - name: review_score
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_be_between:
+                  arguments:
+                    min_value: 1
+                    max_value: 5
+                  config:
+                    severity: warn
+
+      - name: sellers
+        description: "Sprzedawcy Olist."
+        columns:
+          - name: seller_id
+            data_tests:
+              - unique:
+                  config:
+                    severity: warn
+              - not_null:
+                  config:
+                    severity: warn
+          - name: seller_zip_code_prefix
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[0-9]{5}$"
+                  config:
+                    severity: warn
+          - name: seller_state
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[A-Z]{2}$"
+                  config:
+                    severity: warn
+          - name: seller_city
+            data_tests:
+              - not_null:
+                  config:
+                    severity: warn
+              - dbt_expectations.expect_column_values_to_match_regex:
+                  arguments:
+                    regex: "^[a-z0-9 ]+$"
+                  config:
+                    severity: warn
