@@ -6,7 +6,7 @@ with source_data as (
         geolocation_city as geolocation_city_raw,
         {{ normalize_city('geolocation_city') }} as geolocation_city,
         upper(trim(geolocation_state)) as geolocation_state,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 geolocation_zip_code_prefix := geolocation_zip_code_prefix,

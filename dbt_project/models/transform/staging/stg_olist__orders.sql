@@ -8,7 +8,7 @@ with source_data as (
         {{ utc_timestamp('order_delivered_carrier_date') }} as order_delivered_carrier_date,
         {{ utc_timestamp('order_delivered_customer_date') }} as order_delivered_customer_date,
         {{ utc_timestamp('order_estimated_delivery_date') }} as order_estimated_delivery_date,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 order_id := order_id,

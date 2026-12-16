@@ -6,7 +6,7 @@ with source_data as (
         customer_city as customer_city_raw,
         {{ normalize_city('customer_city') }} as customer_city,
         upper(trim(customer_state)) as customer_state,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 customer_id := customer_id,

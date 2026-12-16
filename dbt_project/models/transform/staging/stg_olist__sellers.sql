@@ -5,7 +5,7 @@ with source_data as (
         seller_city as seller_city_raw,
         {{ normalize_city('seller_city') }} as seller_city,
         upper(trim(seller_state)) as seller_state,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 seller_id := seller_id,

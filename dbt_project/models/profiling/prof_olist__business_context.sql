@@ -39,39 +39,39 @@ with orders_by_status as (
 
 full_row_duplicates as (
     select 'full_row_duplicates' as check_category, 'orders' as dimension_key, 'exact_duplicate_rows' as metric_name,
-        (select count(*) from {{ source('raw', 'orders') }}) - (select count(*) from (select distinct * from {{ source('raw', 'orders') }})) as metric_value,
+        (select count(*) from {{ source('raw', 'orders') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'orders') }})) as metric_value,
         'Pełne duplikaty wierszy w raw.orders' as notes
     union all
     select 'full_row_duplicates', 'order_items', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'order_items') }}) - (select count(*) from (select distinct * from {{ source('raw', 'order_items') }})),
+        (select count(*) from {{ source('raw', 'order_items') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'order_items') }})),
         'Pełne duplikaty wierszy w raw.order_items'
     union all
     select 'full_row_duplicates', 'products', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'products') }}) - (select count(*) from (select distinct * from {{ source('raw', 'products') }})),
+        (select count(*) from {{ source('raw', 'products') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'products') }})),
         'Pełne duplikaty wierszy w raw.products'
     union all
     select 'full_row_duplicates', 'customers', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'customers') }}) - (select count(*) from (select distinct * from {{ source('raw', 'customers') }})),
+        (select count(*) from {{ source('raw', 'customers') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'customers') }})),
         'Pełne duplikaty wierszy w raw.customers'
     union all
     select 'full_row_duplicates', 'category_translation', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'category_translation') }}) - (select count(*) from (select distinct * from {{ source('raw', 'category_translation') }})),
+        (select count(*) from {{ source('raw', 'category_translation') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'category_translation') }})),
         'Pełne duplikaty wierszy w raw.category_translation'
     union all
     select 'full_row_duplicates', 'geolocation', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'geolocation') }}) - (select count(*) from (select distinct * from {{ source('raw', 'geolocation') }})),
+        (select count(*) from {{ source('raw', 'geolocation') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'geolocation') }})),
         'Pełne duplikaty wierszy w raw.geolocation'
     union all
     select 'full_row_duplicates', 'order_payments', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'order_payments') }}) - (select count(*) from (select distinct * from {{ source('raw', 'order_payments') }})),
+        (select count(*) from {{ source('raw', 'order_payments') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'order_payments') }})),
         'Pełne duplikaty wierszy w raw.order_payments'
     union all
     select 'full_row_duplicates', 'order_reviews', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'order_reviews') }}) - (select count(*) from (select distinct * from {{ source('raw', 'order_reviews') }})),
+        (select count(*) from {{ source('raw', 'order_reviews') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'order_reviews') }})),
         'Pełne duplikaty wierszy w raw.order_reviews'
     union all
     select 'full_row_duplicates', 'sellers', 'exact_duplicate_rows',
-        (select count(*) from {{ source('raw', 'sellers') }}) - (select count(*) from (select distinct * from {{ source('raw', 'sellers') }})),
+        (select count(*) from {{ source('raw', 'sellers') }}) - (select count(*) from (select distinct * exclude (_dlt_load_id) from {{ source('raw', 'sellers') }})),
         'Pełne duplikaty wierszy w raw.sellers'
 ),
 

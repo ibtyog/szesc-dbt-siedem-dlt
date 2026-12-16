@@ -16,7 +16,7 @@
 
   {%- set profile_cols = [] -%}
   {%- for idx in range(col_names | length) -%}
-    {%- if col_names[idx] not in exclude_columns -%}
+    {%- if col_names[idx] not in exclude_columns and not col_names[idx].startswith('_dlt_') -%}
       {%- do profile_cols.append({'name': col_names[idx], 'dtype': col_types[idx]}) -%}
     {%- endif -%}
   {%- endfor -%}

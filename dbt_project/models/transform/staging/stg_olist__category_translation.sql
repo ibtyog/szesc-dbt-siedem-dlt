@@ -2,7 +2,7 @@ with source_data as (
     select
         nullif(lower(trim(product_category_name)), '') as product_category_name,
         nullif(lower(trim(product_category_name_english)), '') as product_category_name_english,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 product_category_name := product_category_name,

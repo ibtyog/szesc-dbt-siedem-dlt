@@ -258,3 +258,57 @@ def test_load_isolates_pipeline_state_per_db_path(
     assert (custom_pipelines_dir / "olist_raw").is_dir()
     assert not (db_c.parent / ".dlt").exists()
     assert not fake_default_dlt_dir.exists()
+
+
+def test_load_adds_per_row_dlt_load_id_and_preserves_batch1_ids_on_merge(
+    tmp_path: Path,
+) -> None:
+    batch1_dir = tmp_path / "batch1"
+    batch2_dir = tmp_path / "batch2"
+    batch1_dir.mkdir()
+    batch2_dir.mkdir()
+
+    orders_header = (
+        '"order_id","customer_id","order_status","order_purchase_timestamp",'
+        '"order_approved_at","order_delivered_carrier_date",'
+        '"order_delivered_customer_date","order_estimated_delivery_date"\n'
+    )
+    (batch1_dir / "olist_orders_dataset.csv").write_text(
+        orders_header
+        + '"ord_1","cust_1","delivered","2017-10-02 10:56:33",'
+        + '"2017-10-02 11:07:15","2017-10-04 19:55:00",'
+        + '"2017-10-10 21:25:13","2017-10-18 00:00:00"\n',
+        encoding="utf-8",
+    )
+    (batch2_dir / "olist_orders_dataset.csv").write_text(
+        orders_header
+        + '"ord_2","cust_2","delivered","2018-02-05 08:00:00",'
+        + '"2018-02-05 08:15:00","2018-02-06 10:00:00",'
+        + '"2018-02-10 12:00:00","2018-02-20 00:00:00"\n',
+        encoding="utf-8",
+    )
+
+    db_path = tmp_path / "olist.duckdb"
+    assert load_olist_raw(source_dir=batch1_dir, db_path=db_path, tables=["orders"]) == {
+        "orders": 1
+    }
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        cols = [row[0] for row in con.execute("DESCRIBE raw.orders").fetchall()]
+        assert "_dlt_load_id" in cols
+        batch1_load_id = con.execute(
+            "SELECT _dlt_load_id FROM raw.orders WHERE order_id = 'ord_1'"
+        ).fetchone()[0]
+        assert batch1_load_id is not None
+
+    assert load_olist_raw(source_dir=batch2_dir, db_path=db_path, tables=["orders"]) == {
+        "orders": 2
+    }
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        rows = dict(
+            con.execute(
+                "SELECT order_id, _dlt_load_id FROM raw.orders ORDER BY order_id"
+            ).fetchall()
+        )
+    assert rows["ord_1"] == batch1_load_id
+    assert rows["ord_2"] is not None
+    assert rows["ord_2"] != batch1_load_id

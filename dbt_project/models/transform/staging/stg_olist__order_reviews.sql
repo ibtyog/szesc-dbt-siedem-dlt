@@ -7,7 +7,7 @@ with source_data as (
         nullif(trim(review_comment_message), '') as review_comment_message,
         {{ utc_timestamp('review_creation_date') }} as review_creation_date,
         {{ utc_timestamp('review_answer_timestamp') }} as review_answer_timestamp,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 review_id := review_id,

@@ -10,7 +10,7 @@ with source_data as (
         cast(product_length_cm as integer) as product_length_cm,
         cast(product_height_cm as integer) as product_height_cm,
         cast(product_width_cm as integer) as product_width_cm,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 product_id := product_id,

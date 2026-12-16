@@ -7,7 +7,7 @@ with source_data as (
         {{ utc_timestamp('shipping_limit_date') }} as shipping_limit_date,
         cast(price as decimal(12, 2)) as price,
         cast(freight_value as decimal(12, 2)) as freight_value,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 order_id := order_id,

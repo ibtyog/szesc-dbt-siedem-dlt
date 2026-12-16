@@ -164,6 +164,7 @@ def load_olist_raw(
         else db_path.parent / ".dlt" / "pipelines"
     )
     resolved_pipelines_dir.mkdir(parents=True, exist_ok=True)
+    dlt.config["normalize.parquet_normalizer.add_dlt_load_id"] = True
     pipeline = dlt.pipeline(
         pipeline_name=pipeline_name,
         pipelines_dir=str(resolved_pipelines_dir),

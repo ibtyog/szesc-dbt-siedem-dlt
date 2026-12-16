@@ -5,7 +5,7 @@ with source_data as (
         nullif(lower(trim(payment_type)), '') as payment_type,
         cast(payment_installments as integer) as payment_installments,
         cast(payment_value as decimal(12, 2)) as payment_value,
-        {{ latest_dlt_load_id() }} as _dlt_load_id,
+        cast(_dlt_load_id as varchar) as _dlt_load_id,
         to_json(
             struct_pack(
                 order_id := order_id,
