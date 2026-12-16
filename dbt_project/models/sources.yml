@@ -5,6 +5,9 @@ sources:
     schema: raw
     description: "Surowe tabele Olist załadowane 1:1 przez dlt do DuckDB bez modyfikacji."
     tables:
+      - name: _dlt_loads
+        description: "Metadane załadowań dlt (load_id, status, inserted_at)."
+
       - name: orders
         description: "Zamówienia Olist (1 wiersz na order_id)."
         data_tests:
