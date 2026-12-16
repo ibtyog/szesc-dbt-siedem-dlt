@@ -1,0 +1,577 @@
+version: 2
+
+models:
+  - name: clean_geolocation
+    description: "Zdeduplikowana tabela geolokalizacji na poziomie 5-cyfrowego prefiksu kodu pocztowego (mediana współrzędnych w granicach Brazylii)."
+    columns:
+      - name: geolocation_zip_code_prefix
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[0-9]{5}$"
+              config:
+                severity: error
+      - name: geolocation_lat
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: -34.0
+                max_value: 5.5
+              config:
+                severity: error
+      - name: geolocation_lng
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: -74.0
+                max_value: -34.0
+              config:
+                severity: error
+      - name: geolocation_state
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[A-Z]{2}$"
+              config:
+                severity: error
+      - name: source_row_count
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+              config:
+                severity: error
+
+  - name: clean_products
+    description: "Oczyszczony katalog produktów z tłumaczeniem kategorii na język angielski."
+    columns:
+      - name: product_id
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+      - name: product_category_name
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: product_category_name_english
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: product_weight_g
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: product_length_cm
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: product_height_cm
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: product_width_cm
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+
+  - name: clean_customers
+    description: "Oczyszczeni klienci z opcjonalnymi współrzędnymi geograficznymi (LEFT JOIN do clean_geolocation)."
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+      - name: customer_unique_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: customer_zip_code_prefix
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[0-9]{5}$"
+              config:
+                severity: error
+      - name: customer_state
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[A-Z]{2}$"
+              config:
+                severity: error
+
+  - name: clean_sellers
+    description: "Oczyszczeni sprzedawcy z opcjonalnymi współrzędnymi geograficznymi (LEFT JOIN do clean_geolocation)."
+    columns:
+      - name: seller_id
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+      - name: seller_zip_code_prefix
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[0-9]{5}$"
+              config:
+                severity: error
+      - name: seller_state
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_match_regex:
+              arguments:
+                regex: "^[A-Z]{2}$"
+              config:
+                severity: error
+
+  - name: clean_orders
+    description: "Oczyszczone zamówienia (incremental delete+insert) ze spójnymi znacznikami czasu."
+    data_tests:
+      - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+          arguments:
+            column_A: order_delivered_customer_date
+            column_B: order_purchase_timestamp
+            or_equal: true
+            row_condition: "order_delivered_customer_date is not null and order_purchase_timestamp is not null"
+          config:
+            severity: error
+      - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+          arguments:
+            column_A: order_delivered_customer_date
+            column_B: order_delivered_carrier_date
+            or_equal: true
+            row_condition: "order_delivered_customer_date is not null and order_delivered_carrier_date is not null"
+          config:
+            severity: error
+    columns:
+      - name: order_id
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+      - name: customer_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_customers')
+                field: customer_id
+              config:
+                severity: error
+      - name: order_status
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: order_purchase_timestamp
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: order_delivered_customer_date
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+                where: "order_status = 'delivered'"
+      - name: _dlt_load_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+
+  - name: clean_order_items
+    description: "Oczyszczone pozycje zamówień (incremental delete+insert) z pełną integralnością FK."
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["order_id", "order_item_id"]
+          config:
+            severity: error
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_orders')
+                field: order_id
+              config:
+                severity: error
+      - name: order_item_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: product_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_products')
+                field: product_id
+              config:
+                severity: error
+      - name: seller_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_sellers')
+                field: seller_id
+              config:
+                severity: error
+      - name: price
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: freight_value
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: false
+              config:
+                severity: error
+      - name: _dlt_load_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+
+  - name: clean_order_payments
+    description: "Oczyszczone płatności za zamówienia (incremental delete+insert)."
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["order_id", "payment_sequential"]
+          config:
+            severity: error
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_orders')
+                field: order_id
+              config:
+                severity: error
+      - name: payment_sequential
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+              config:
+                severity: error
+      - name: payment_type
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_not_be_in_set:
+              arguments:
+                value_set: ["not_defined"]
+              config:
+                severity: error
+      - name: payment_installments
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+              config:
+                severity: error
+      - name: payment_value
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: _dlt_load_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+
+  - name: clean_order_reviews
+    description: "Oczyszczone recenzje zamówień (incremental delete+insert, klucz złożony review_id + order_id)."
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["review_id", "order_id"]
+          config:
+            severity: error
+      - dbt_expectations.expect_column_pair_values_A_to_be_greater_than_B:
+          arguments:
+            column_A: review_answer_timestamp
+            column_B: review_creation_date
+            or_equal: true
+            row_condition: "review_answer_timestamp is not null and review_creation_date is not null"
+          config:
+            severity: error
+    columns:
+      - name: review_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: order_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_orders')
+                field: order_id
+              config:
+                severity: error
+      - name: review_score
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+                max_value: 5
+              config:
+                severity: error
+      - name: _dlt_load_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+
+  - name: clean_order_items_enriched
+    description: "Zdenormalizowana tabela analityczna na ziarnie (order_id, order_item_id) łącząca pozycje, zamówienia, produkty, klientów, sprzedawców, geolokalizację oraz agregaty płatności i recenzji."
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["order_id", "order_item_id"]
+          config:
+            severity: error
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_orders')
+                field: order_id
+              config:
+                severity: error
+      - name: order_item_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: product_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_products')
+                field: product_id
+              config:
+                severity: error
+      - name: customer_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_customers')
+                field: customer_id
+              config:
+                severity: error
+      - name: seller_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - relationships:
+              arguments:
+                to: ref('clean_sellers')
+                field: seller_id
+              config:
+                severity: error
+      - name: price
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: true
+              config:
+                severity: error
+      - name: freight_value
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: false
+              config:
+                severity: error
+      - name: product_category_name_english
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: _dlt_load_id
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+
+  - name: quarantine_records
+    description: "Centralna tabela kwarantanny zawierająca wszystkie rekordy odrzucone przez walidację stagingową lub kaskadę FK."
+    columns:
+      - name: quarantine_id
+        data_tests:
+          - unique:
+              config:
+                severity: error
+          - not_null:
+              config:
+                severity: error
+      - name: source_table
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: record_key
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: rejection_reason
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: raw_payload
+        data_tests:
+          - not_null:
+              config:
+                severity: error
+      - name: loaded_at
+        data_tests:
+          - not_null:
+              config:
+                severity: error
