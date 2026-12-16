@@ -1,6 +1,6 @@
 # Projekt architektury ELT i reguły czyszczenia danych (Zadanie 2)
 
-Dokument definiuje architekturę trójwarstwowego pipeline'u **ELT** dla zbioru **Brazilian E-Commerce Public Dataset by Olist**, uzasadnienie wyboru podejścia **ELT** z silnikiem **DuckDB** oraz dokładne mapowanie **1:1** wszystkich problemów jakości danych zidentyfikowanych w [docs/01_profiling.md](file:///Users/piotrhirkyj/Documents/Obsidian/Studia/Semestr%205/Systemy%20Business%20Intelligence/Laboratoria/Laboratorium%207/szesc-dbt-siedem-dlt/docs/01_profiling.md) na reguły **naprawy** lub **kwarantanny** zaimplementowane w warstwie `transform`.
+Dokument definiuje architekturę trójwarstwowego pipeline'u **ELT** dla zbioru **Brazilian E-Commerce Public Dataset by Olist**, uzasadnienie wyboru podejścia **ELT** z silnikiem **DuckDB** oraz dokładne mapowanie **1:1** wszystkich problemów jakości danych zidentyfikowanych w [docs/01_profiling.md](01_profiling.md) na reguły **naprawy** lub **kwarantanny** zaimplementowane w warstwie `transform`.
 
 ---
 
@@ -34,7 +34,7 @@ flowchart LR
     CSV -->|"dlt (PyArrow + UTF-8 BOM strip)"| R_TBL
     CSV -->|"metadane ładowania"| R_META
     R_TBL --> STG
-    R_META --> STG
+    R_META -.-> C_QUA
     STG -->|"is_valid = true"| C_ENT
     INT --> C_ENT
     INT --> C_ENR
@@ -78,7 +78,7 @@ W klasycznym **ETL** czyszczenie, deduplikacja i łączenie słowników odbywaj�
 
 ## 4. Mapowanie 1:1 problemów z profilowania (`01_profiling.md`) na reguły `transform`
 
-Poniższa tabela mapuje **każdy z 10 problemów** opisanych w sekcji 4 [docs/01_profiling.md](file:///Users/piotrhirkyj/Documents/Obsidian/Studia/Semestr%205/Systemy%20Business%20Intelligence/Laboratoria/Laboratorium%207/szesc-dbt-siedem-dlt/docs/01_profiling.md) na konkretną decyzję architektoniczną (**Naprawa** vs **Kwarantanna** vs **Akceptacja kontekstu biznesowego**) oraz dokładną liczbę rekordów zmierzoną w DuckDB:
+Poniższa tabela mapuje **każdy z 10 problemów** opisanych w sekcji 4 [docs/01_profiling.md](01_profiling.md) na konkretną decyzję architektoniczną (**Naprawa** vs **Kwarantanna** vs **Akceptacja kontekstu biznesowego**) oraz dokładną liczbę rekordów zmierzoną w DuckDB:
 
 | # | Problem z `01_profiling.md` | Model docelowy | Decyzja | Dokładna reguła w `dbt` (`transform`) | Uzasadnienie biznesowe | Zmierzony efekt (pełny zbiór Olist) |
 |---:|---|---|---|---|---|---|
