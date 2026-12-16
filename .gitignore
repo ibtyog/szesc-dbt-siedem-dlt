@@ -15,6 +15,7 @@ wheels/
 data/**/*.csv
 data/**/*.zip
 data/**/*.parquet
+data/snapshots/
 *.duckdb
 *.duckdb.wal
 
