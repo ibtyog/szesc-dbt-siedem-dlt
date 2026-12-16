@@ -42,7 +42,7 @@ Przed podejściem do tablicy / udostępnieniem ekranu zresetuj bazę do stanu po
 make demo-reset
 ```
 
-Komenda usuwa starą bazę `data/olist.duckdb` i stan `data/.dlt/pipelines`, dzieli surowe pliki na `data/batches/batch_1` i `batch_2`, uruchamia `dlt` + `dbt build --exclude source:raw` dla `batch_1` oraz wypisuje początkowe metryki (`~11 s`).
+Komenda usuwa starą bazę `data/olist.duckdb` i stan `data/.dlt/pipelines`, dzieli surowe pliki na `data/batches/batch_1` i `batch_2`, uruchamia `dlt` + `dbt build --exclude source:raw --indirect-selection cautious` dla `batch_1` oraz wypisuje początkowe metryki (`~11 s`).
 
 ---
 
@@ -67,7 +67,7 @@ make run-batch2
 
 **Co skomentować w trakcie wykonania:**
 1. `pipelines/load_olist.py` ładuje `data/batches/batch_2` przez `dlt`: 8 tabel z kluczem działa w trybie `merge`, a `geolocation` w trybie `replace` (zachowując surowe duplikaty w `raw`).
-2. `dbt build --exclude source:raw` uruchamia 5 modeli inkrementalnych (`delete+insert` po `unique_key` dla nowych `_dlt_load_id`), przelicza tabele wymiarowe i `quarantine_records`, a na końcu zalicza wszystkie **136** testów i modeli (`PASS=136 WARN=0 ERROR=0`).
+2. `dbt build --exclude source:raw --indirect-selection cautious` uruchamia 5 modeli inkrementalnych (`delete+insert` po `unique_key` dla nowych `_dlt_load_id`), przelicza tabele wymiarowe i `quarantine_records`, a na końcu zalicza wszystkie **139** testów i modeli (`PASS=139 WARN=0 ERROR=0`, w tym wszystkie 4 testy singularne).
 
 ---
 
@@ -120,8 +120,8 @@ OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt docs serve --project-dir dbt
 ## 4. Zalety i ograniczenia stosu `dlt + dbt + DuckDB` (do bloku 2-minutowego)
 
 ### Zalety zaobserwowane w projekcie
-1. **Pełna powtarzalność i wersjonowanie w Git (Code-First)**: każda reguła czyszczenia, test PK/FK i skrypt ładowania jest kodem (SQL/Python/YAML) możliwym do przetestowania automatycznie (`136` kontroli w `dbt build`, `105` w `dbt test --select clean`, `11` testów integracyjnych `pytest`) oraz uruchomienia jedną komendą (`make test-idempotency`).
-2. **Wydajność kolumnowego DuckDB przy ELT**: deduplikacja `1 000 163` wierszy `geolocation` z medianą i dominantą wykonuje się w ~0,11 s, a cały graf 33 modeli i 103 testów przechodzi w ~2,3–3,2 s lokalnie bez infrastruktury chmurowej.
+1. **Pełna powtarzalność i wersjonowanie w Git (Code-First)**: każda reguła czyszczenia, test PK/FK i skrypt ładowania jest kodem (SQL/Python/YAML) możliwym do przetestowania automatycznie (`139` kontroli w `dbt build`, `105` w `dbt test --select clean`, `85` w `dbt test --select source:raw --indirect-selection cautious`, `11` testów integracyjnych `pytest`) oraz uruchomienia jedną komendą (`make test-idempotency`).
+2. **Wydajność kolumnowego DuckDB przy ELT**: deduplikacja `1 000 163` wierszy `geolocation` z medianą i dominantą wykonuje się w ~0,11 s, a cały graf 33 modeli i 106 testów przechodzi w ~2,5–3,2 s lokalnie bez infrastruktury chmurowej.
 3. **Wbudowany audyt i idempotentność w `dlt`**: automatyczna inferencja schematów, tryb `merge` po kluczu głównym oraz tabela historii ładowań `raw._dlt_loads` upraszczają budowę przyrostowych pipeline'ów w porównaniu z ręcznymi skryptami `INSERT/UPDATE`.
 4. **Bezpieczeństwo danych (zero cichego gubienia)**: rozdzielenie `staging` (100% wierszy + `is_valid` + `raw_payload` JSON) od `clean` pozwala wprost rozliczać bilans `raw == clean + quarantine` z dokładnością `0.00`.
 
@@ -129,4 +129,4 @@ OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt docs serve --project-dir dbt
 1. **Domyślne zachowanie `dlt` z `pyarrow`**: przy przekazywaniu obiektów `pyarrow.Table` normalizer Parquet ma domyślnie wyłączoną opcję `add_dlt_load_id` — bez jawnego włączenia `dlt.config["normalize.parquet_normalizer.add_dlt_load_id"] = True` w `raw.*` nie ma per-wierszowego `_dlt_load_id` potrzebnego do przyrostowego filtrowania w `dbt`.
 2. **Luki kompatybilności ekosystemu `dbt` z DuckDB**: popularny pakiet `data-mie/dbt_profiler` (`1.0.0`) nie posiada adaptera DuckDB i generuje nieobsługiwaną składnię `"olist".INFORMATION_SCHEMA.COLUMNS`, co wymusiło implementację własnego makra `dbt_project/macros/profile_relation.sql`.
 3. **Brak interfejsu wizualnego drag-and-drop**: w porównaniu z narzędziami klasy GUI (Power Query, KNIME, Talend) próg wejścia dla osób nieznających SQL/Pythona/CLI jest wyższy (częściowo rekompensuje to dokumentacja i graf DAG z `dbt docs`).
-4. **Semantyka `--exclude source:raw` oraz tabele wymiarowe**: w `dbt build --exclude source:raw` testy bilansowe korzystające ze źródła `raw` są pomijane (trzeba je wywoływać przez `dbt test --select clean`), a modele `table` (`quarantine_records`, wymiary) przeliczają się w całości przy każdym przebiegu, aby utrzymać deterministyczną kaskadę FK.
+4. **Domyślna selekcja pośrednia `eager` w `dbt` przy `source:raw`**: domyślny tryb `eager` dopasowuje również testy singularne łączące `source('raw', ...)` z modelami `transform`/`clean`, co przy `--exclude source:raw` pomijałoby 3 testy bilansowe, a przy `--select source:raw` powodowałoby błąd na bazie posiadającej sam schemat `raw`. Jawna flaga `--indirect-selection cautious` precyzyjnie rozdziela oba etapy (`85` testów surowych w `make profile` oraz pełne `139` węzłów wraz z 4 testami singularnymi w `dbt build`). Modele wymiarowe (`table`) oraz `quarantine_records` przeliczają się deterministycznie w całości przy każdym przebiegu, aby utrzymać kaskadę FK.

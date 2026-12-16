@@ -1842,6 +1842,7 @@ dependencies = [
     { name = "dbt-duckdb" },
     { name = "dlt", extra = ["duckdb"] },
     { name = "pyarrow" },
+    { name = "rich" },
 ]
 
 [package.dev-dependencies]
@@ -1854,6 +1855,7 @@ requires-dist = [
     { name = "dbt-duckdb", specifier = ">=1.12.0" },
     { name = "dlt", extras = ["duckdb"], specifier = ">=1.33.0" },
     { name = "pyarrow", specifier = ">=26.0.1" },
+    { name = "rich", specifier = ">=14.0.0" },
 ]
 
 [package.metadata.requires-dev]

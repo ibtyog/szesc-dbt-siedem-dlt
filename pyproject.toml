@@ -8,6 +8,7 @@ dependencies = [
     "dbt-duckdb>=1.12.0",
     "dlt[duckdb]>=1.33.0",
     "pyarrow>=26.0.1",
+    "rich>=14.0.0",
 ]
 
 [dependency-groups]

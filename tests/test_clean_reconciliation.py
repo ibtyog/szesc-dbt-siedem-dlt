@@ -29,6 +29,8 @@ def _run_dbt_build(db_path: Path, target_dir: Path) -> subprocess.CompletedProce
             "build",
             "--exclude",
             "source:raw",
+            "--indirect-selection",
+            "cautious",
             "--project-dir",
             str(DBT_PROJECT_DIR),
             "--profiles-dir",

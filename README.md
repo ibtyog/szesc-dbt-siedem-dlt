@@ -75,10 +75,10 @@ make profile
 |---|---|
 | `make setup` | Instaluje środowisko Pythona (`uv sync`) oraz zależności pakietowe `dbt` (`dbt deps`). |
 | `make split-batches` | Dzieli surowe CSV z `data/raw/` na `data/batches/batch_1` (`< 2018-01-01`) i `batch_2` (`>= 2018-01-01`). |
-| `make load-full` | Czyści bazę `data/olist.duckdb`, ładuje wszystkie 9 plików CSV jednorazowo do `raw` i buduje `transform` + `clean` z testami (`dbt build --exclude source:raw`). |
-| `make profile` | Buduje modele profilujące w schemacie `profiling` i uruchamia 88 testów diagnostycznych warstwy surowej (`dbt test --select source:raw`). |
-| `make run-batch1` | Ładuje `batch_1` przez `dlt` do `raw` i uruchamia `dbt build --exclude source:raw`. |
-| `make run-batch2` | Ładuje przyrostowo `batch_2` przez `dlt` (`merge`/`replace`) i uruchamia przyrostowy `dbt build --exclude source:raw`. |
+| `make load-full` | Czyści bazę `data/olist.duckdb`, ładuje wszystkie 9 plików CSV jednorazowo do `raw` i buduje `transform` + `clean` z pełną bramką 139 modeli i testów (`dbt build --exclude source:raw --indirect-selection cautious`). |
+| `make profile` | Buduje modele profilujące w schemacie `profiling` i uruchamia 85 testów diagnostycznych warstwy surowej (`dbt test --select source:raw --indirect-selection cautious`, wynik `PASS=65 WARN=20`). |
+| `make run-batch1` | Ładuje `batch_1` przez `dlt` do `raw` i uruchamia `dbt build --exclude source:raw --indirect-selection cautious`. |
+| `make run-batch2` | Ładuje przyrostowo `batch_2` przez `dlt` (`merge`/`replace`) i uruchamia przyrostowy `dbt build --exclude source:raw --indirect-selection cautious`. |
 | `make verify` | Wyświetla raport tabelaryczny (`rich`): bilanse wierszy `raw = clean + quarantine`, bilanse finansowe `price`/`freight`/`payment` oraz lineage `_dlt_load_id`. |
 | `make demo-reset` | Resetuje bazę, dzieli partie, ładuje wyłącznie `batch_1` i wypisuje `make verify` (stan startowy do prezentacji na żywo). |
 | `make test-idempotency` | Pełny test end-to-end od zera: `split-batches` -> `run-batch1` (snapshot `m1`) -> `run-batch2` (snapshot `m2`) -> ponowne `run-batch2` + asercja identyczności z `m2`. |

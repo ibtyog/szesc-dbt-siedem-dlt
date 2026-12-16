@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12 (`uv`), `dlt[duckdb]>=1.33.0`, `dbt-duckdb>=1.12.0` (`dbt-core 1.12.x`), `duckdb>=2.0.1`, `pyarrow`, `pytest`, dbt packages `metaplane/dbt_expectations` (`>=0.10.0, <0.11.0`) and `data-mie/dbt_profiler` (`>=1.0.0, <2.0.0`).
 
-**Spec:** [docs/SPEC.md](file:///Users/piotrhirkyj/Documents/Obsidian/Studia/Semestr%205/Systemy%20Business%20Intelligence/Laboratoria/Laboratorium%207/szesc-dbt-siedem-dlt/docs/SPEC.md)
+**Spec:** [docs/SPEC.md](../../SPEC.md)
 
 ## Global Constraints
 

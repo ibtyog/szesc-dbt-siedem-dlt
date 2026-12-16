@@ -130,7 +130,7 @@ Realizowane **natywnie w `dlt + dbt`** (bez ręcznego profilowania czystym DuckD
    - integralność wszystkich relacji FK między 9 tabelami (`relationships`), w tym pokrycie tłumaczeń kategorii produktów,
    - analiza niespójności tekstowych (diakrytyki i spacje w `city`, wielkość liter w `state`, literówki w kolumnach `product_name_lenght` / `product_description_lenght`).
 4. **Kontekst biznesowy (kluczowa uwaga z Zad. 1)**: osobny model/zapytanie audytowe w `dbt` rozbijające braki dat dostawy po `order_status`, powtórzenia `customer_unique_id` vs `customer_id`, wielokrotne płatności na zamówienie (`payment_sequential`), oraz brak komentarzy tekstowych przy ocenach gwiazdkowych.
-5. **Wynik Zadania 1**: po uruchomieniu Etapu 1 generujemy [docs/01_profiling.md](file:///Users/piotrhirkyj/Documents/Obsidian/Studia/Semestr%205/Systemy%20Business%20Intelligence/Laboratoria/Laboratorium%207/szesc-dbt-siedem-dlt/docs/01_profiling.md) z dokładnymi liczbami, tabelą **co najmniej 5 (docelowo 8–10) realnych problemów** w układzie wymaganym przez PDF (`problem | plik i kolumna | liczba rekordów | wpływ na dalszą analizę | proponowane postępowanie`) oraz gotowym 2-minutowym podsumowaniem pod Zajęcia 1.
+5. **Wynik Zadania 1**: po uruchomieniu Etapu 1 generujemy [docs/01_profiling.md](01_profiling.md) z dokładnymi liczbami, tabelą **co najmniej 5 (docelowo 8–10) realnych problemów** w układzie wymaganym przez PDF (`problem | plik i kolumna | liczba rekordów | wpływ na dalszą analizę | proponowane postępowanie`) oraz gotowym 2-minutowym podsumowaniem pod Zajęcia 1.
 
 ---
 

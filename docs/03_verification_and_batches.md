@@ -67,12 +67,12 @@ Weryfikacja braku multiplikacji (fan-out) w tabeli zintegrowanej:
 Bramka jakości w [dbt_project/models/clean/schema.yml](../dbt_project/models/clean/schema.yml) oraz testy singularne w `dbt_project/tests/` działają z domyślną surowością `severity: error`.
 
 ### Zmierzone wyniki poleceń `dbt` i `pytest`
-- `OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt build --exclude source:raw --project-dir dbt_project --profiles-dir dbt_project` (wywoływane też przez `make load-full`, `make run-batch1`, `make run-batch2`):
-  - **`PASS=136 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=136`** (`5` modeli incremental + `19` modeli table + `9` modeli view + `103` testy danych).
+- `OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt build --exclude source:raw --indirect-selection cautious --project-dir dbt_project --profiles-dir dbt_project` (wywoływane też przez `make load-full`, `make run-batch1`, `make run-batch2`):
+  - **`PASS=139 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=139`** (`5` modeli incremental + `19` modeli table + `9` modeli view + `106` testów danych, w tym wszystkie `4` testy singularne: `assert_staging_preserves_raw_row_counts`, `assert_row_count_reconciliation`, `assert_financial_sums_reconciliation`, `assert_no_fanout_in_enriched`).
 - `OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt test --select clean --project-dir dbt_project --profiles-dir dbt_project`:
-  - **`PASS=105 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=105`** (obejmuje wszystkie testy PK/FK/`not_null`/`dbt_expectations` w `clean` oraz dwa testy bilansowe łączące `clean` z `source('raw', ...)`: `assert_row_count_reconciliation` i `assert_financial_sums_reconciliation`, które są pomijane przez `--exclude source:raw`).
-- `OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt test --select source:raw --project-dir dbt_project --profiles-dir dbt_project`:
-  - **`PASS=68 WARN=20 ERROR=0 SKIP=0 NO-OP=0 TOTAL=88`** (testy diagnostyczne warstwy `raw`; `20` ostrzeżeń `WARN` odpowiada zdiagnozowanym defektom surowego zbioru Olist z [docs/01_profiling.md](01_profiling.md)).
+  - **`PASS=105 WARN=0 ERROR=0 SKIP=0 NO-OP=0 TOTAL=105`** (celowane uruchomienie wyłącznie testów warstwy `clean`: testy PK/FK/`not_null`/`dbt_expectations` w `clean` oraz `assert_row_count_reconciliation`, `assert_financial_sums_reconciliation`, `assert_no_fanout_in_enriched`).
+- `OLIST_DB_PATH="$(pwd)/data/olist.duckdb" uv run dbt test --select source:raw --indirect-selection cautious --project-dir dbt_project --profiles-dir dbt_project`:
+  - **`PASS=65 WARN=20 ERROR=0 SKIP=0 NO-OP=0 TOTAL=85`** (wyłącznie 85 testów diagnostycznych warstwy `raw` z `sources.yml`, bez mieszania testów singularnych łączących `raw` z `transform`/`clean`; działa poprawnie również na świeżej bazie zawierającej sam schemat `raw`).
 - `uv run pytest -v`:
   - **`11 passed`** (`tests/test_load_olist.py`: 6, `tests/test_clean_reconciliation.py`: 3, `tests/test_batches_and_idempotency.py`: 2).
 
@@ -113,7 +113,7 @@ Skrypt `pipelines/split_batches.py` dzieli zamówienia ściśle względem granic
 
 ### 4.2. Porównanie etapów: `Batch 1` vs `Batch 1+2` vs `Batch 1+2+2 (re-run)`
 
-Wszystkie trzy uruchomienia przeszły bramkę `dbt build --exclude source:raw` z wynikiem `PASS=136 WARN=0 ERROR=0` (czas: `2.42s`, `3.16s`, `2.93s`). Stan po `Batch 1+2` (`m2`) oraz po ponownym uruchomieniu `Batch 2` (`m3`) jest **co do wiersza i grosza identyczny** ze stanem jednorazowego ładowania pełnego (`make load-full`).
+Wszystkie trzy uruchomienia przeszły bramkę `dbt build --exclude source:raw --indirect-selection cautious` z wynikiem `PASS=139 WARN=0 ERROR=0` (czas: `2.50s`, `2.97s`, `3.16s`). Stan po `Batch 1+2` (`m2`) oraz po ponownym uruchomieniu `Batch 2` (`m3`) jest **co do wiersza i grosza identyczny** ze stanem jednorazowego ładowania pełnego (`make load-full`).
 
 | Metryka | `Batch 1` (`m1`) | `Batch 1 + 2` (`m2`) | `Batch 1 + 2 + 2 re-run` (`m3`) | Różnica `m3 - m2` |
 |---|---:|---:|---:|---:|

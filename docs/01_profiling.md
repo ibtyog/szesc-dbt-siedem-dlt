@@ -1,6 +1,6 @@
 # Raport z profilowania warstwy RAW (Zadanie 1)
 
-Dokument podsumowuje wyniki Etapu 1 procesu **ELT** dla zbioru **Brazilian E-Commerce Public Dataset by Olist** (9 plików CSV załadowanych 1:1 przez `dlt` do schematu `raw` bazy docelowej DuckDB `data/olist.duckdb`). Wszystkie liczby pochodzą bezpośrednio z tabel zmaterializowanych w schemacie `profiling` (`profiling.prof_olist__*` oraz `profiling.prof_olist__business_context`) i testów diagnostycznych `dbt test --select source:raw`.
+Dokument podsumowuje wyniki Etapu 1 procesu **ELT** dla zbioru **Brazilian E-Commerce Public Dataset by Olist** (9 plików CSV załadowanych 1:1 przez `dlt` do schematu `raw` bazy docelowej DuckDB `data/olist.duckdb`). Wszystkie liczby pochodzą bezpośrednio z tabel zmaterializowanych w schemacie `profiling` (`profiling.prof_olist__*` oraz `profiling.prof_olist__business_context`) i testów diagnostycznych `dbt test --select source:raw --indirect-selection cautious`.
 
 ---
 
